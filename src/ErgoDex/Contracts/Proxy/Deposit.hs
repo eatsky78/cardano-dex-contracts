@@ -38,18 +38,14 @@ import qualified Ledger.Ada                       as Ada
 import           Ledger.Value                     (AssetClass (..), symbols, assetClassValue)
 import           Ledger.Contexts                  (txSignedBy, pubKeyOutput)
 import           ErgoDex.Contracts.Types
-import           ErgoDex.Contracts.Pool           (PoolState(..), mkPoolState, getPoolInput, findPoolDatum)
+import           ErgoDex.Contracts.Pool           (PoolState(..), PoolParams(..), mkPoolState, getPoolInput, findPoolDatum)
 import qualified PlutusTx
 import           PlutusTx.Prelude
 import           PlutusTx.IsData.Class
 import           Utils
 
 data DepositDatum = DepositDatum
-   { depositX  :: Coin X
-   , depositY  :: Coin Y
-   , poolNft   :: Coin Nft
-   , poolLq    :: Coin Liquidity
-   , feeNum    :: Integer
+   { poolNft   :: Coin Nft
    , exFee     :: Integer
    , rewardPkh :: PubKeyHash
    } deriving stock (Haskell.Show)
@@ -92,13 +88,13 @@ mkDepositValidator DepositDatum{..} ctx =
     validReward =
         outLq >= minReward
       where
-        inX   = valueOf selfValue depositX
-        inY   = valueOf selfValue depositY
-        outLq = valueOf rewardValue poolLq
-
-        (ps, lq) = case txOutDatum pool of
+        (ps@PoolParams{..}, lq) = case txOutDatum pool of
           Nothing -> traceError "pool input datum hash not found"
           Just h  -> findPoolDatum txInfo h
+
+        inX   = valueOf selfValue poolX
+        inY   = valueOf selfValue poolY
+        outLq = valueOf rewardValue poolLq
 
         poolState = mkPoolState ps lq pool
 
