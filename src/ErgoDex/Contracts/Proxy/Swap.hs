@@ -35,7 +35,7 @@ import           Ledger
 import           Ledger.Constraints.OnChain       as Constraints
 import           Ledger.Constraints.TxConstraints as Constraints
 import qualified Ledger.Ada                       as Ada
-import           Ledger.Value                     (AssetClass (..), symbols, assetClassValue, isZero)
+import           Ledger.Value                     (AssetClass (..), symbols, assetClassValue)
 import           Ledger.Contexts                  (txSignedBy, pubKeyOutput)
 import           ErgoDex.Contracts.Types
 import           ErgoDex.Contracts.Pool           (getPoolInput)
@@ -88,13 +88,12 @@ mkSwapValidator SwapDatum{..} ctx =
     baseAmount  = valueOf selfValue base
     quoteAmount = valueOf rewardValue quote
 
-    exFee = divide (quoteAmount * exFeePerTokenNum) exFeePerTokenDen
-
     fairExFee =
         outAda >= inAda - exFee
       where
         outAda = Ada.getLovelace $ Ada.fromValue rewardValue
         inAda  = Ada.getLovelace $ Ada.fromValue selfValue
+        exFee  = divide (quoteAmount * exFeePerTokenNum) exFeePerTokenDen
 
     fairPrice =
         reservesQuote * baseAmount * feeNum <= relaxedOut * (reservesBase * feeDen + baseAmount * feeNum)
