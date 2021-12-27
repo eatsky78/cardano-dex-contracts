@@ -30,8 +30,10 @@
 module ErgoDex.Contracts.Proxy.Order where
 
 import           Ledger
+import qualified Ledger.Ada                       as Ada
 import           ErgoDex.Contracts.Types
 import           PlutusTx.Prelude
+import           ErgoDex.Plutus   (adaAssetClass, adaOrderCollateral)
 
 {-# INLINABLE getOrderInput #-}
 getOrderInput :: ScriptContext -> TxOut
@@ -42,3 +44,15 @@ getOrderInput ScriptContext{scriptContextTxInfo=TxInfo{txInfoInputs}} =
 getOrderRewardOutput :: ScriptContext -> TxOut
 getOrderRewardOutput ScriptContext{scriptContextTxInfo=TxInfo{txInfoOutputs}} =
   txInfoOutputs !! 1 -- order reward box is always 2nd output
+
+{-# INLINABLE isAda #-}
+isAda :: Coin a -> Bool
+isAda (Coin cls) = cls == adaAssetClass
+
+{-# INLINABLE valueWithoutCollateralOf #-}
+valueWithoutCollateralOf :: Value -> Coin a -> Integer
+valueWithoutCollateralOf val coin =
+  if isAda coin
+    then amt - Ada.getLovelace adaOrderCollateral
+    else amt
+  where amt = valueOf val coin
